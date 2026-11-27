@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SYGAP Ticket Picker
 // @namespace    sygap-ticket-picker
-// @version      0.4.10
+// @version      0.5.2
 // @description  Auto pick tiket ASSIGNED (INC / REQ / TAS) dengan PIC round-robin per shift
 // @match        https://sygap.telkom.co.id/*
 // @grant        GM_getValue
@@ -20,7 +20,7 @@
    * KONFIGURASI TEKS / LABEL
    * Kalau label di web beda, cukup ubah di sini.
    * ===================================================================== */
-  const VERSION = '0.4.10';
+  const VERSION = '0.5.2';
   const CFG = {
     tickMs: 2000,              // seberapa sering script "berpikir"
     ticketTimeoutMs: 120000,   // maksimal waktu proses 1 tiket
@@ -63,6 +63,7 @@
     preset: 'Shift Malam',
     // daftar anggota tim (format: NIK - Nama). Bisa diubah lewat panel "Kelola anggota tim"
     membersVersion: 2,
+    // daftar anggota tim (format: NIK - Nama). Bisa diubah lewat panel "Kelola anggota tim"
     members: {
       l1: [
         '40010531 - RAKANNANDA ERDY SUPRAPTO',
@@ -835,9 +836,10 @@
         <details>
           <summary>👥 Kelola anggota tim</summary>
           <div class="hint">1 baris 1 orang, format <b>NIK - Nama</b>. NIK harus sama dengan di dropdown SYGAP.</div>
-          <div class="field"><label>Anggota L1</label><textarea class="members-l1" rows="7"></textarea></div>
-          <div class="field"><label>Anggota L2</label><textarea class="members-l2" rows="3"></textarea></div>
+          <div class="field"><label>Anggota L1</label><textarea class="members-l1" rows="7" placeholder="12345678 - NAMA ANGGOTA SATU&#10;23456789 - NAMA ANGGOTA DUA"></textarea></div>
+          <div class="field"><label>Anggota L2</label><textarea class="members-l2" rows="3" placeholder="34567890 - NAMA ANGGOTA TIGA"></textarea></div>
           <button class="save-members">💾 Simpan anggota</button>
+
         </details>
 
         <div class="log"></div>
@@ -925,6 +927,10 @@
     const p = settings.presets[settings.preset];
     const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     for (const kind of ['l1', 'l2']) {
+      if (!settings.members[kind].length) {
+        $('.slots-' + kind).innerHTML = `<div class="hint">Belum ada anggota ${kind.toUpperCase()}. Isi dulu di <b>👥 Kelola anggota tim</b> di bawah.</div>`;
+        continue;
+      }
       $('.slots-' + kind).innerHTML = p[kind].map((val, i) => {
         const opts = ['<option value="">— kosong —</option>']
           .concat(settings.members[kind].map((m) => `<option value="${esc(m)}" ${m === val ? 'selected' : ''}>${esc(m)}</option>`));

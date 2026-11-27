@@ -2,7 +2,7 @@
 
 Userscript (Tampermonkey) untuk **mengambil tiket SYGAP berstatus `ASSIGNED` secara otomatis** dan membagikannya ke PIC shift secara bergiliran (round-robin). Dibuat supaya tiket tidak terlewat saat shift malam.
 
-> Versi dokumen: **v0.4.10**
+> Versi dokumen: **v0.5.2**
 > Situs: `https://sygap.telkom.co.id`
 
 ---
@@ -99,7 +99,7 @@ Cek nomor versi di header panel. Setting, slot PIC, dan giliran **tetap tersimpa
 
 ```
 ┌─────────────────────────────────────────┐
-│ ● Ticket Picker v0.4.10   🧪 DRY RUN  ▾ │  ← klik header untuk lipat/buka
+│ ● Ticket Picker v0.5.2    🧪 DRY RUN  ▾ │  ← klik header untuk lipat/buka
 ├─────────────────────────────────────────┤
 │ [            ▶ START              ]     │
 │ [ 🧪 Dry Run ][ ⚡ Auto ]               │
@@ -141,22 +141,17 @@ Cek nomor versi di header panel. Setting, slot PIC, dan giliran **tetap tersimpa
 
 ### 👥 Kelola anggota tim
 
-Daftar nama yang muncul di dropdown slot. Format **satu baris satu orang**: `NIK - Nama`
-NIK **harus sama persis** dengan yang tampil di dropdown SYGAP, karena NIK dipakai untuk mencari & mencocokkan.
+Daftar nama yang muncul di dropdown slot. Daftar awal sudah diisi di source code (`DEFAULT_SETTINGS.members`), dan bisa diubah lewat panel. Perubahan dari panel tersimpan di storage Tampermonkey pada browser masing-masing.
 
-Default anggota:
+Format **satu baris satu orang**: `NIK - Nama`
 
-| L1 (INC & REQ) | L2 (TAS) |
-|---|---|
-| 40010531 - RAKANNANDA ERDY SUPRAPTO | 40020459 - RIYAN WAHYU PRASETYO |
-| 40020377 - SUSHILO PRASETYO | 40020505 - ERIK DITO TAMPUBOLON |
-| 40020381 - AKMAL FAUZAN RESTU AGUNG | 40020504 - NADRA MEISHA PUTRI |
-| 40010534 - BENEDICTUS CAHYO KUNCORO | |
-| 40020375 - WENI SEPRIANI | |
-| 40020452 - SYAFA FITRANANDA | |
-| 40030331 - RAJENDRA ARTANTO WIRYAWAN S. | |
+```
+12345678 - NAMA ANGGOTA SATU
+23456789 - NAMA ANGGOTA DUA
+```
 
-Setelah mengedit, klik **💾 Simpan anggota**.
+- NIK **harus sama persis** dengan yang tampil di dropdown SYGAP, karena NIK dipakai untuk mencari & mencocokkan.
+- Isi **Anggota L1** (untuk INC & REQ) dan **Anggota L2** (untuk TAS) terpisah, lalu klik **💾 Simpan anggota**.
 
 ---
 
@@ -168,6 +163,7 @@ Setelah mengedit, klik **💾 Simpan anggota**.
 2. Pastikan filter di atas tabel: **OPEN** dan **Show All**.
 3. Di panel, pilih **Shift** yang sedang berjalan.
 4. Cek slot **L1** dan **L2** sudah sesuai orang yang bertugas (ubah dropdown kalau perlu — langsung tersimpan).
+   Kalau ada anggota baru atau perubahan, edit di **👥 Kelola anggota tim**.
 5. Cek kotak **Status**: semua ✅ dan *Tiket terbaca* > 0 (kalau memang ada tiket).
 6. Klik **▶ START**. Titik di header berubah hijau.
 
@@ -227,7 +223,7 @@ Task **tidak** mengisi Notes.
 
 - Giliran berjalan sesuai **nomor slot** (1 → 2 → 3 → 4), slot kosong dilewati, lalu kembali ke 1.
 - **INC dan REQ memakai satu antrian L1 bersama.**
-  Contoh L1 = Weni, Syafa: INC → Weni, REQ → Syafa, INC → Weni, …
+  Contoh L1 = Andi, Budi: INC → Andi, REQ → Budi, INC → Andi, …
 - **TAS memakai antrian L2 sendiri.**
 - Giliran **tersimpan** walau halaman di-reload atau browser ditutup.
 - Giliran **direset ke slot 1** saat: ganti preset shift, mengubah isi slot, atau klik *↺ Mulai giliran dari 1*.
@@ -285,6 +281,7 @@ Saat pindah ke Auto akan muncul konfirmasi.
 
 | Gejala | Penyebab umum | Solusi |
 |---|---|---|
+| Dropdown slot kosong / tertulis *Belum ada anggota* | Daftar anggota kosong | Isi di 👥 Kelola anggota tim |
 | Panel tidak muncul | `@match` salah / Developer mode mati | Cek `@match`, aktifkan Developer mode & *Allow user scripts*, F5 |
 | Panel muncul tapi tidak ada aksi | Picker **STOP** | Klik START (titik harus hijau) |
 | Versi di header masih lama | Script belum tersimpan | Ulangi update (3.3), Ctrl+S, F5 |
@@ -358,7 +355,8 @@ Untuk mengetahui ID dropdown Select2 di sebuah halaman, jalankan di Console:
 
 | Data | Tempat |
 |---|---|
-| Setting, preset, anggota | Tampermonkey storage (`settings`) |
+| Daftar anggota awal | Source code (`DEFAULT_SETTINGS.members`) |
+| Setting, preset, anggota hasil edit | Tampermonkey storage (`settings`) |
 | Giliran | Tampermonkey storage (`ptr`) |
 | Riwayat tiket (3 hari) | Tampermonkey storage (`done`, `attempts`) |
 | Fase proses | Tampermonkey storage **+ sessionStorage** (agar tidak hilang saat pindah halaman) |
@@ -403,3 +401,5 @@ Untuk mengetahui ID dropdown Select2 di sebuah halaman, jalankan di Console:
 | 0.4.8 | Fix: tampilan Select2 dicari di **sebelah** `<select>`, bukan di dalamnya; versi tampil di header |
 | 0.4.9 | Field dicari lewat ID (`#id_coordinator`) dengan cadangan label |
 | 0.4.10 | Menunggu Select2 selesai dipasang sebelum dipakai |
+| 0.5.1 | Dokumentasi tanpa data anggota (daftar anggota awal tetap di source code) |
+| 0.5.2 | Tombol Export/Import daftar anggota dihapus |
