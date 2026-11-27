@@ -2,7 +2,7 @@
 
 Userscript (Tampermonkey) untuk **mengambil tiket SYGAP berstatus `ASSIGNED` secara otomatis** dan membagikannya ke PIC shift secara bergiliran (round-robin). Dibuat supaya tiket tidak terlewat saat shift malam.
 
-> Versi dokumen: **v0.5.3**
+> Versi dokumen: **v0.5.4**
 > Situs: `https://sygap.telkom.co.id`
 
 ---
@@ -99,7 +99,7 @@ Cek nomor versi di header panel. Setting, slot PIC, dan giliran **tetap tersimpa
 
 ```
 ┌─────────────────────────────────────────┐
-│ ● Ticket Picker v0.5.3    🧪 DRY RUN  ▾ │  ← klik header untuk lipat/buka
+│ ● Ticket Picker v0.5.4    🧪 DRY RUN  ▾ │  ← klik header untuk lipat/buka
 ├─────────────────────────────────────────┤
 │ [            ▶ START              ]     │
 │ [ 🧪 Dry Run ][ ⚡ Auto ]               │
@@ -378,7 +378,7 @@ Untuk mengetahui ID dropdown Select2 di sebuah halaman, jalankan di Console:
 | Tipe | Deteksi | Pilih PIC | Tombol final |
 |---|---|---|---|
 | REQ | ✅ | ✅ (diuji via Console) | ⏳ belum diuji |
-| INC | ✅ | ⏳ belum diuji | ⏳ belum diuji |
+| INC | ✅ | ✅ (Solver terisi) | ⏳ isi note diperbaiki di v0.5.4 |
 | TAS | ✅ | ⏳ belum diuji | ⏳ belum diuji |
 
 ---
@@ -404,3 +404,4 @@ Untuk mengetahui ID dropdown Select2 di sebuah halaman, jalankan di Console:
 | 0.5.1 | Dokumentasi tanpa data anggota (daftar anggota awal tetap di source code) |
 | 0.5.2 | Tombol Export/Import daftar anggota dihapus |
 | 0.5.3 | Penambahan anggota L1 |
+| 0.5.4 | Fix INC: editor CKEditor dicari di **sebelah** `<textarea>` (Work Progress Note) |

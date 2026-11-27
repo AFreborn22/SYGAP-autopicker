@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SYGAP Ticket Picker
 // @namespace    sygap-ticket-picker
-// @version      0.5.3
+// @version      0.5.4
 // @description  Auto pick tiket ASSIGNED (INC / REQ / TAS) dengan PIC round-robin per shift
 // @match        https://sygap.telkom.co.id/*
 // @grant        GM_getValue
@@ -20,7 +20,7 @@
    * KONFIGURASI TEKS / LABEL
    * Kalau label di web beda, cukup ubah di sini.
    * ===================================================================== */
-  const VERSION = '0.5.3';
+  const VERSION = '0.5.4';
   const CFG = {
     tickMs: 2000,              // seberapa sering script "berpikir"
     ticketTimeoutMs: 120000,   // maksimal waktu proses 1 tiket
@@ -369,24 +369,47 @@
     return false;
   }
 
-  /* ---------- editor (CKEditor 5 / contenteditable / textarea) ---------- */
-  async function fillEditor(w, text) {
-    const ed = w.querySelector('.ck-editor__editable, [contenteditable=true]');
-    if (ed) {
-      const inst = ed.ckeditorInstance;
-      if (inst && inst.setData) {
-        inst.setData('<p>' + text + '</p>');
-      } else {
-        ed.focus();
-        document.execCommand('selectAll', false, null);
-        document.execCommand('insertText', false, text);
-      }
-      await sleep(400);
-      return norm(ed.innerText).toLowerCase().includes(text.toLowerCase());
+  /* ---------- editor (CKEditor 5) ----------
+   * Sama seperti Select2: <textarea> asli DISEMBUNYIKAN, dan editor CKEditor
+   * berada di elemen SEBELAHNYA (nextElementSibling), bukan di dalamnya.
+   */
+  function findEditor(w) {
+    const ta = w.matches && w.matches('textarea') ? w : w.querySelector('textarea');
+    let editable = w.querySelector('.ck-editor__editable, [contenteditable=true]');
+    if (!editable && ta) {
+      const sib = ta.nextElementSibling;
+      editable = sib && (sib.matches('.ck-editor__editable') ? sib : sib.querySelector('.ck-editor__editable, [contenteditable=true]'));
     }
-    const ta = w.querySelector('textarea');
-    if (ta) { typeInto(ta, text); return true; }
-    return false;
+    if (!editable && w.parentElement) editable = w.parentElement.querySelector('.ck-editor__editable, [contenteditable=true]');
+    const textarea = ta || (editable && editable.closest('.ck-editor') && editable.closest('.ck-editor').previousElementSibling);
+    return { editable, textarea: textarea && textarea.tagName === 'TEXTAREA' ? textarea : null };
+  }
+
+  async function fillEditor(w, text) {
+    const { editable, textarea } = findEditor(w);
+    const html = '<p>' + text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</p>';
+    const inst = editable && editable.ckeditorInstance;
+    if (inst && inst.setData) {
+      inst.setData(html);
+      if (inst.updateSourceElement) inst.updateSourceElement();
+    } else if (editable) {
+      editable.focus();
+      document.execCommand('selectAll', false, null);
+      document.execCommand('insertText', false, text);
+    } else if (textarea) {
+      typeInto(textarea, text);
+      return true;
+    } else {
+      return false;
+    }
+    if (textarea) {
+      textarea.value = html;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    await sleep(400);
+    const got = inst ? inst.getData() : editable.innerText;
+    return norm(got.replace(/<[^>]+>/g, ' ')).toLowerCase().includes(text.toLowerCase());
   }
 
   /* =====================================================================
@@ -613,6 +636,8 @@
       realClick(btn);
       const modal = await waitFor(() => visibleModals().find((m) => CFG.text.incWipModal.test(m.innerText)), 8000);
       if (!modal) throw new Error('Modal Work Progress tidak muncul');
+      // tunggu editor CKEditor di modal siap
+      await waitFor(() => findEditor(findField(modal, CFG.labels.incNote) || modal).editable, 5000);
       const noteField = findField(modal, CFG.labels.incNote) || modal;
       if (!(await fillEditor(noteField, settings.notesText))) throw new Error('Gagal isi Work Progress Note');
       const final = findButton(modal, CFG.text.incWipButton);
