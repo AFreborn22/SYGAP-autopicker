@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SYGAP Ticket Picker
 // @namespace    sygap-ticket-picker
-// @version      0.5.2
+// @version      0.5.3
 // @description  Auto pick tiket ASSIGNED (INC / REQ / TAS) dengan PIC round-robin per shift
 // @match        https://sygap.telkom.co.id/*
 // @grant        GM_getValue
@@ -20,7 +20,7 @@
    * KONFIGURASI TEKS / LABEL
    * Kalau label di web beda, cukup ubah di sini.
    * ===================================================================== */
-  const VERSION = '0.5.2';
+  const VERSION = '0.5.3';
   const CFG = {
     tickMs: 2000,              // seberapa sering script "berpikir"
     ticketTimeoutMs: 120000,   // maksimal waktu proses 1 tiket
@@ -62,7 +62,7 @@
     collapsed: false,
     preset: 'Shift Malam',
     // daftar anggota tim (format: NIK - Nama). Bisa diubah lewat panel "Kelola anggota tim"
-    membersVersion: 2,
+    membersVersion: 3,
     // daftar anggota tim (format: NIK - Nama). Bisa diubah lewat panel "Kelola anggota tim"
     members: {
       l1: [
@@ -73,6 +73,7 @@
         '40020375 - WENI SEPRIANI',
         '40020452 - SYAFA FITRANANDA',
         '40030331 - RAJENDRA ARTANTO WIRYAWAN S.',
+        '20015096 - FAUZIAH REZA OKTAVIYANI',
       ],
       l2: [
         '40020459 - RIYAN WAHYU PRASETYO',
@@ -91,10 +92,15 @@
   const SLOTS = { l1: 4, l2: 2 };
   if (!settings.reloadDefaultApplied) { settings.refreshMode = 'reload'; settings.reloadDefaultApplied = true; }
   // migrasi: pastikan setiap preset punya slot L1 x4 dan L2 x2, dan nama lama masuk ke daftar anggota
-  if (settings.membersVersion !== 2 || !settings.members || Array.isArray(settings.members)) {
+  if (!settings.members || Array.isArray(settings.members) || (settings.membersVersion || 0) < 2) {
     settings.members = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.members));
-    settings.membersVersion = 2;
+  } else if (settings.membersVersion < 3) {
+    // v3: tambah anggota baru tanpa menghapus editan yang sudah ada
+    for (const k of ['l1', 'l2']) {
+      for (const m of DEFAULT_SETTINGS.members[k]) if (!settings.members[k].includes(m)) settings.members[k].push(m);
+    }
   }
+  settings.membersVersion = DEFAULT_SETTINGS.membersVersion;
   for (const name of Object.keys(settings.presets)) {
     const pr = settings.presets[name];
     for (const k of ['l1', 'l2']) {
